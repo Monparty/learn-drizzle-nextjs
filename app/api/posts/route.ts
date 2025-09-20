@@ -1,6 +1,5 @@
 import { db } from "@/db";
 import { posts } from "@/db/schema";
-import { eq } from "drizzle-orm";
 
 interface CreatePostRequest {
     title?: string;
@@ -9,29 +8,27 @@ interface CreatePostRequest {
 }
 
 export async function POST(request: Request) {
-    const body: CreatePostRequest = await request.json();
-
-    // https://www.youtube.com/watch?v=wLNLNqVHi-g&t=769s     43:37
-
-
-    const { name, email } = await request.json();
     try {
-        const [newUser] = await db
-            .insert(users)
-            .values({ name, email })
-            .returning();
+        const body: CreatePostRequest = await request.json();
+        const { title, content, userId } = body;
 
-        if (!newUser) {
+        if (!title || !content || !userId) {
             return Response.json(
-                { error: "Failed to create users" },
+                { error: "title content userId are require" },
                 { status: 500 }
             );
         }
-        return Response.json(newUser);
+
+        const [newPost] = await db
+            .insert(posts)
+            .values({ title, content, userId })
+            .returning();
+
+        return Response.json(newPost, { status: 201 });
     } catch (error) {
         console.log(error);
         return Response.json(
-            { error: "Failed to create users" },
+            { error: "Failed to create post" },
             { status: 500 }
         );
     }

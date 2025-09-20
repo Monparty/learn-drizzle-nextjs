@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { users, posts } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
 interface UpdateUserBody {
@@ -13,17 +13,24 @@ export async function GET(
 ) {
     try {
         const id = parseInt(params.id);
-        const [user] = await db
-            .select()
+        const userWithPosts = await db
+            .select({ users: users, posts: posts })
             .from(users)
-            .where(eq(users.id, id))
-            .limit(1);
+            .leftJoin(posts, eq(users.id, posts.userId))
+            .where(eq(users.id, id));
 
-        if (!user) {
+        if (userWithPosts.length === 0) {
             return Response.json({ error: "User not found" }, { status: 404 });
         }
 
-        return Response.json(user);
+        const result = {
+            user: userWithPosts[0].users,
+            posts: userWithPosts
+                .filter((row) => row.posts?.id != null)
+                .map((row) => row.posts),
+        };
+
+        return Response.json(result);
     } catch (error) {
         console.log(error);
         return Response.json(
